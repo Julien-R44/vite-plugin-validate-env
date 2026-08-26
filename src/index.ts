@@ -68,6 +68,10 @@ function shouldLogVariables(options: PluginOptions) {
   return 'debug' in options && options.debug === true
 }
 
+function shouldValidateOnly(options: PluginOptions) {
+  return 'validateOnly' in options && options.validateOnly === true
+}
+
 /**
  * Main function. Will call each validator defined in the schema and throw an error if any of them fails.
  */
@@ -91,7 +95,7 @@ async function validateEnv(ui: UI, config: ConfigOptions, inlineOptions?: Plugin
   const options = await loadOptions(rootDir, inlineOptions)
   const variables = await validateAndLog(ui, env, options)
 
-  return variables
+  return { variables, validateOnly: shouldValidateOnly(options) }
 }
 
 async function validateAndLog(ui: UI, env: Record<string, string>, options: PluginOptions) {
@@ -125,9 +129,15 @@ export const ValidateEnv = (options?: PluginOptions): Plugin => {
     ui: process.env.NODE_ENV === 'testing' ? ui : undefined,
     name: 'vite-plugin-validate-env',
     config: async ({ envDir, envPrefix, root }, { mode }) => {
-      const env = await validateEnv(ui, { envDir, envPrefix, root, mode }, options)
+      const { variables, validateOnly } = await validateEnv(
+        ui,
+        { envDir, envPrefix, root, mode },
+        options,
+      )
+      if (validateOnly) return {}
+
       const define = Object.fromEntries(
-        env.map(({ key, value }) => [`import.meta.env.${key}`, JSON.stringify(value)]),
+        variables.map(({ key, value }) => [`import.meta.env.${key}`, JSON.stringify(value)]),
       )
 
       return { define }
@@ -141,7 +151,7 @@ export const ValidateEnv = (options?: PluginOptions): Plugin => {
  */
 export const loadAndValidateEnv = async (config: ConfigOptions, options?: PluginOptions) => {
   const ui = initUi()
-  const variables = await validateEnv(ui, config, options)
+  const { variables } = await validateEnv(ui, config, options)
 
   for (const { key, value } of variables) {
     process.env[key] = value

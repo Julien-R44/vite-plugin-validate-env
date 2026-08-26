@@ -182,6 +182,32 @@ test.group('vite-plugin-validate-env', () => {
 
     assert.isDefined(messages.find(message => message.includes('cyan(VITE_TESTX): not boolean')))
   })
+
+  test('does not output define entries when validateOnly is enabled', async ({ assert }) => {
+    await createEnvFile({ VITE_BOOLEAN: 'true' })
+    const plugin = ValidateEnv({
+      validator: 'builtin',
+      schema: { VITE_BOOLEAN: Schema.boolean() },
+      validateOnly: true,
+    })
+
+    const result = await executeValidateEnv(plugin)
+    assert.deepEqual(result, {})
+  })
+
+  test('validateOnly still throws when validation fails', async ({ assert }) => {
+    await createEnvFile({ VITE_BOOLEAN: 'not boolean' })
+    const plugin = ValidateEnv({
+      validator: 'builtin',
+      schema: { VITE_BOOLEAN: Schema.boolean() },
+      validateOnly: true,
+    })
+
+    await assert.rejects(
+      () => executeValidateEnv(plugin),
+      /"VITE_BOOLEAN" env variable must be a boolean/,
+    )
+  })
 })
 
 test.group('vite-plugin-validate-env - node usage', () => {

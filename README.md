@@ -151,6 +151,32 @@ export default defineConfig({
 })
 ```
 
+## Validating Without Changing `import.meta.env`
+
+By default, the plugin modifies `import.meta.env` (through `define` entries) to be the parsed output
+of the provided schema. To avoid this, set `validateOnly: true`:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import { ValidateEnv } from '@julr/vite-plugin-validate-env'
+
+export default defineConfig({
+  plugins: [
+    ValidateEnv({
+      validator: 'builtin',
+      validateOnly: true,
+      schema: {
+        VITE_MY_VAR: Schema.boolean(),
+      },
+    }),
+  ],
+})
+```
+
+The build will fail if `VITE_MY_VAR` is an invalid value, but `import.meta.env.VITE_MY_VAR` will
+remain a string.
+
 ## Typing `import.meta.env`
 
 In order to have a type-safe `import.meta.env`, the ideal is to use the dedicated configuration file `env.ts`.
