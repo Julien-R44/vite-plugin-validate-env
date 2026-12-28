@@ -31,6 +31,8 @@ export async function standardValidation(
       continue
     }
 
+    if (typeof result.value === 'undefined') continue
+
     variables.push({ key, value: result.value })
   }
 
