@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { type } from 'arktype'
 import { test } from '@japa/runner'
 
+import { loadAndValidateEnv } from '../src/index.ts'
 import { createEnvFile, executeValidateEnv, ValidateEnv } from './helpers.ts'
 
 test.group('Standard validation adapter | Zod', () => {
@@ -107,7 +108,25 @@ test.group('Standard validation adapter | Zod', () => {
 
     await createEnvFile({})
     const { define } = await executeValidateEnv(plugin)
-    assert.equal(define['import.meta.env.VITE_OPTIONAL_ZOD'], undefined)
+    assert.isFalse('import.meta.env.VITE_OPTIONAL_ZOD' in define)
+  })
+
+  test('omits missing optional variables from process.env and the result', async ({
+    assert,
+    fs,
+  }) => {
+    await createEnvFile({})
+    try {
+      const result = await loadAndValidateEnv(
+        { mode: 'development', root: fs.basePath },
+        { validator: 'standard', schema: { VITE_MISSING_ZOD: z.string().optional() } },
+      )
+
+      assert.isFalse('VITE_MISSING_ZOD' in process.env)
+      assert.deepEqual(result, {})
+    } finally {
+      delete process.env.VITE_MISSING_ZOD
+    }
   })
 
   test('dont stop validation after undefined result', async ({ assert }) => {
